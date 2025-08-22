@@ -1,0 +1,29 @@
+{
+  "$id": "https://example.com/schemas/ai-family-doctor/red-flags.json",
+  "title": "Emergency Red Flags",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["code", "description", "action"],
+    "properties": {
+      "code": {"type": "string"},
+      "description": {"type": "string"},
+      "examples": {"type": "array", "items": {"type": "string"}},
+      "age_specific": {"type": "string"},
+      "action": {"type": "string", "enum": ["call_emergency", "urgent_care"]}
+    }
+  },
+  "default": [
+    {"code": "CHEST_PAIN", "description": "Chest pain/pressure, especially with sweating, nausea, or radiation to arm/jaw.", "action": "call_emergency"},
+    {"code": "BREATHING_DIFF", "description": "Severe shortness of breath or breathing difficulty.", "action": "call_emergency"},
+    {"code": "ANAPHYLAXIS", "description": "Severe allergic reaction: swelling of tongue/lips, wheeze, hives, dizziness.", "action": "call_emergency"},
+    {"code": "STROKE_SIGNS", "description": "Facial droop, arm weakness, speech difficulty (FAST).", "action": "call_emergency"},
+    {"code": "BLEEDING", "description": "Uncontrolled bleeding or deep wounds.", "action": "call_emergency"},
+    {"code": "DEHYDRATION", "description": "Severe dehydration: confusion, minimal urine, sunken eyes.", "age_specific": "Infants/elderly high risk.", "action": "call_emergency"},
+    {"code": "ALTERED_MS", "description": "Altered mental status, confusion, fainting, seizures.", "action": "call_emergency"},
+    {"code": "PREGNANCY_RED", "description": "Severe abdominal pain, heavy bleeding, severe headache/vision changes in pregnancy.", "action": "call_emergency"},
+    {"code": "SUICIDAL", "description": "Suicidal thoughts, intent, or plan.", "action": "call_emergency"},
+    {"code": "INFANT_FEVER", "description": "Fever ≥38.0°C (100.4°F) in infant <3 months.", "action": "call_emergency"},
+    {"code": "SEVERE_ABD", "description": "Severe abdominal pain with rigidity, rebound, or persistent vomiting.", "action": "urgent_care"}
+  ]
+}

@@ -1,0 +1,265 @@
+import React, { useEffect, useState } from 'react';
+import { api } from '../lib/api';
+
+export default function AIConsultPage() {
+  const [members, setMembers] = useState<any[]>([]);
+  const [memberId, setMemberId] = useState('');
+  const [symptoms, setSymptoms] = useState('rash on forearm');
+  const [severity, setSeverity] = useState('mild');
+  const [mode, setMode] = useState<'guided'|'clinician'>('guided');
+  const [persist, setPersist] = useState(true);
+  const [consultId, setConsultId] = useState('');
+  const [files, setFiles] = useState<FileList | null>(null);
+  const [result, setResult] = useState<any>(null);
+   const [qa, setQa] = useState('');
+  const [qaResult, setQaResult] = useState<any>(null);
+  const [roleBanner, setRoleBanner] = useState<'guided'|'clinician'>('guided');
+  const [answers, setAnswers] = useState<string[]>([]);
+ 
+  useEffect(() => { 
+    load();
+    try {
+      const tok = localStorage.getItem('token');
+      if (tok) {
+        const payload = JSON.parse(atob(tok.split('.')[1]));
+        const roles: string[] = payload.roles || [];
+        const defaultMode = roles.includes('clinician') ? 'clinician' : 'guided';
+        setRoleBanner(defaultMode);
+        setMode(defaultMode);
+      }
+    } catch {}
+  }, []);
+
+  async function load() {
+    try { const m = await api('/api/members'); setMembers(m); setMemberId(m[0]?.id || ''); } catch {}
+  }
+
+  async function run() {
+    try {
+      const uploadIds: string[] = [];
+      if (files && files.length) {
+        for (let i = 0; i < files.length; i++) {
+          const fd = new FormData();
+          fd.append('file', files[i]);
+          const token = localStorage.getItem('token')!;
+          const r = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000') + '/api/uploads', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd });
+          const j = await r.json();
+          if (r.ok) uploadIds.push(j.id);
+        }
+      }
+      const payload: any = { memberId, symptoms, severity, mode, uploadIds, persist };
+      if (consultId) payload.consultId = consultId;
+      const j = await api('/ai/consult', { method: 'POST', body: JSON.stringify(payload) });
+      setResult(j);
+    } catch (e) { alert('AI consult failed'); }
+  }
+
+  return (
+    <div>
+      <h1>AI Consult</h1>
+      <p><a href="/household">Household</a> · <a href="/consults">Consultations</a></p>
+      <div style={{ padding: 8, background: '#f0f4ff', border: '1px solid #c3d0ff', marginBottom: 8 }}>
+        Mode: <strong>{roleBanner === 'clinician' ? 'Clinician' : 'Guided (Family)'}</strong>
+      </div>
+      <div>
+        <select value={memberId} onChange={e=>setMemberId(e.target.value)}>
+          {members.map((m:any) => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
+        <input value={symptoms} onChange={e=>setSymptoms(e.target.value)} placeholder="Symptoms" />
+        <select value={severity} onChange={e=>setSeverity(e.target.value)}>
+          <option value="mild">mild</option>
+          <option value="moderate">moderate</option>
+          <option value="severe">severe</option>
+        </select>
+        <select value={mode} onChange={e=>setMode(e.target.value as any)}>
+          <option value="guided">guided</option>
+          <option value="clinician">clinician</option>
+        </select>
+        <label><input type="checkbox" checked={persist} onChange={e=>setPersist(e.target.checked)} /> Persist</label>
+        <input value={consultId} onChange={e=>setConsultId(e.target.value)} placeholder="Consult ID (optional)" />
+        <input type="file" multiple onChange={e=>setFiles(e.target.files)} />
+        <button onClick={run}>Run</button>
+      </div>
+      {result && (
+        <div style={{whiteSpace: 'pre-wrap', marginTop: 12}}>
+          <strong>Disposition:</strong> {result.disposition} {result.redFlagHit ? `(red flag: ${result.redFlagHit})` : ''}
+          <div>
+            <strong>{mode === 'clinician' ? 'Differential considerations' : 'What it could be'}</strong>
+            <ul>
+              {result.differentials?.map((d:any, i:number) => {
+                const pct = d.likelihood === 'High' ? 80 : d.likelihood === 'Medium' ? 50 : 20;
+                const barStyle = { width: pct + '%', height: '6px', background: pct>=70?'#d9534f':pct>=40?'#f0ad4e':'#5bc0de' } as React.CSSProperties;
+                const range = (()=>{
+                  // client-side mirror of calibration bands (keep simple)
+                  const s = (symptoms || '').toLowerCase();
+                  if (/(chest\s*pain|pressure\s*in\s*chest|heart|ischemia|angina)/.test(s)) {
+                    return d.likelihood==='Low'? [5,25]: d.likelihood==='Medium'? [30,60] : [65,95];
+                  } else if (/(sore\s*throat|tonsil|pharyng)/.test(s)) {
+                    return d.likelihood==='Low'? [10,30]: d.likelihood==='Medium'? [35,65] : [70,95];
+                  } else if (/(testicle|testicular|scrot|groin)/.test(s)) {
+                    return d.likelihood==='Low'? [10,35]: d.likelihood==='Medium'? [40,70] : [75,95];
+                  }
+                  return d.likelihood==='Low'? [10,30]: d.likelihood==='Medium'? [40,60] : [70,90];
+                })();
+                return (
+                  <li key={d.condition} style={{ marginBottom: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ flex: 1 }}>
+                        {mode === 'clinician' ? (
+                          <span>{d.condition} — {d.likelihood}: {d.rationale}</span>
+                        ) : (
+                          <span>{d.condition} — Likelihood: {d.likelihood}</span>
+                        )}
+                        <div style={{ fontSize: 12, color: '#666' }}>~{pct}% (range {range[0]}–{range[1]}%)</div>
+                        {mode === 'clinician' && result.codes?.length ? (
+                          <div style={{ fontSize: 12, color: '#555' }}>
+                            {result.codes.filter((c:any)=>c.condition===d.condition).map((c:any)=> (
+                              <span key={c.condition}> ICD-10: {c.icd10 || '-'} SNOMED: {c.snomed || '-'} </span>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                      <div style={{ width: 120, background: '#eee', height: 6 }}>
+                        <div style={barStyle}></div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div style={{ marginTop: 8 }}>
+              <strong>Plan</strong>
+              <div>
+                <em>Self-care</em>
+                <ul>
+                  {result.plan?.selfCare?.map((s:string, i:number) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+              <div>
+                <em>OTC</em>
+                <ul>
+                  {result.plan?.otc?.map((s:string, i:number) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+              <div>
+                <em>See a doctor if…</em>
+                <ul>
+                  {result.plan?.seeDoctorIf?.map((s:string, i:number) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+              {mode === 'clinician' && result.plan?.clinician ? (
+                <div>
+                  <em>Clinician</em>
+                  <div>Suggested labs: {result.plan.clinician.suggestedLabs?.join(', ') || '-'}</div>
+                  <div>Consider referrals: {result.plan.clinician.considerReferrals?.join(', ') || '-'}</div>
+                </div>
+              ) : null}
+            </div>
+
+            {mode === 'clinician' && result.calculators?.length ? (
+              <div style={{ marginTop: 12 }}>
+                <strong>Clinical calculators</strong>
+                <ul>
+                  {result.calculators.map((c:any, i:number) => (
+                    <li key={i}><em>{c.name}</em>: score {c.score} — {c.risk}; {c.notes?.join('; ')}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {result.citations?.length ? (
+              <div style={{ marginTop: 12 }}>
+                <strong>Guideline citations</strong>
+                <ul>
+                  {result.citations.map((c:any, i:number) => (
+                    <li key={i}><a href={c.url} target="_blank" rel="noreferrer">{c.source}: {c.title}</a></li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {result.questions?.length ? (
+              <div>
+                <strong>Follow-up questions</strong>
+                <ul>
+                  {result.questions.map((q:string, i:number) => (
+                    <li key={i}>
+                      <div>{q}</div>
+                      <input
+                        placeholder="Your answer"
+                        value={answers[i] || ''}
+                        onChange={e => {
+                          const next = [...answers];
+                          next[i] = e.target.value;
+                          setAnswers(next);
+                        }}
+                        style={{ width: '60%' }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <button onClick={async ()=>{
+                  try {
+                    const extra = (result.questions || []).map((q:string, i:number) => `${q} Answer: ${answers[i]||''}`).join('\n');
+                    const payload: any = { memberId, symptoms: `${symptoms}\n${extra}`, severity, mode, persist };
+                    if (consultId) payload.consultId = consultId;
+                    const j = await api('/ai/consult', { method: 'POST', body: JSON.stringify(payload) });
+                    setResult(j);
+                  } catch { alert('Refine failed'); }
+                }}>Refine with answers</button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      )}
+
+      <div style={{ marginTop: 24 }}>
+        <h2>Ask a general question</h2>
+        <input value={qa} onChange={e=>setQa(e.target.value)} placeholder="e.g., How do I manage a mild fever at home?" style={{ width: '60%' }} />
+        <button onClick={async ()=>{
+          try {
+            const j = await api('/ai/qa', { method: 'POST', body: JSON.stringify({ question: qa, mode }) });
+            setQaResult(j);
+          } catch { alert('QA failed'); }
+        }}>Ask</button>
+        {qaResult && (
+          <div style={{whiteSpace: 'pre-wrap', marginTop: 12}}>
+            <strong>{mode === 'clinician' ? 'Differential considerations' : 'What it could be'}</strong>
+            <ul>
+              {qaResult.differentials?.map((d:any, i:number) => (
+                <li key={i}>{mode === 'clinician' ? `${d.condition} — ${d.likelihood}: ${d.rationale}` : `${d.condition} — Likelihood: ${d.likelihood}`}</li>
+              ))}
+            </ul>
+            <div style={{ marginTop: 8 }}>
+              <strong>Plan</strong>
+              <div>
+                <em>Self-care</em>
+                <ul>
+                  {qaResult.plan?.selfCare?.map((s:string, i:number) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+              <div>
+                <em>OTC</em>
+                <ul>
+                  {qaResult.plan?.otc?.map((s:string, i:number) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+              <div>
+                <em>See a doctor if…</em>
+                <ul>
+                  {qaResult.plan?.seeDoctorIf?.map((s:string, i:number) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+              {mode === 'clinician' && qaResult.plan?.clinician ? (
+                <div>
+                  <em>Clinician</em>
+                  <div>Suggested labs: {qaResult.plan.clinician.suggestedLabs?.join(', ') || '-'}</div>
+                  <div>Consider referrals: {qaResult.plan.clinician.considerReferrals?.join(', ') || '-'}</div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

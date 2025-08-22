@@ -1,0 +1,24 @@
+flowchart TD
+    A[Start Consultation] --> B{Consent to store data?}
+    B -- No --> C[Proceed stateless]
+    B -- Yes --> D[Retrieve/Create Encrypted Profile]
+    C --> E[Identify Household Member]
+    D --> E
+    E --> F[Intake: symptoms, onset, severity, duration, travel/exposure/injury, vitals]
+    F --> G{Red flags present?}
+    G -- Yes --> H["Emergency message: Call emergency services"]
+    H --> I{User overrides?}
+    I -- No --> Z[End]
+    I -- Yes --> J[Proceed cautiously]
+    G -- No --> K[Clinical reasoning + risk assessment]
+    J --> K
+    K --> L{Disposition}
+    L -- Self-care --> M[Self-care advice + OTC + escalation triggers]
+    L -- GP appointment --> N[Suggest appointment + labs/specialists to discuss]
+    L -- Urgent care --> O[Suggest urgent care]
+    M --> P[Follow-up options: reminders, monitoring]
+    N --> P
+    O --> P
+    P --> Q[Preventive care suggestions (age/risk-based)]
+    Q --> R[Summaries: in-app + PDF + Dashboard + Alerts]
+    R --> Z[End]

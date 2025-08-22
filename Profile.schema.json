@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/ai-family-doctor/profile.schema.json",
+  "title": "Household Member Profile",
+  "type": "object",
+  "required": ["id", "name", "dob", "sex"],
+  "properties": {
+    "id": {"type": "string", "description": "Unique member ID (UUID)"},
+    "name": {"type": "string"},
+    "dob": {"type": "string", "format": "date"},
+    "sex": {"type": "string", "enum": ["female", "male", "intersex", "unknown", "prefer_not_to_say"]},
+    "height_cm": {"type": "number", "minimum": 20, "maximum": 300},
+    "weight_kg": {"type": "number", "minimum": 1, "maximum": 500},
+    "allergies": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "chronic_conditions": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "medications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {"type": "string"},
+          "dose": {"type": "string", "description": "e.g., 500 mg"},
+          "route": {"type": "string", "description": "e.g., oral"},
+          "frequency": {"type": "string", "description": "e.g., q6h PRN"},
+          "start_date": {"type": "string", "format": "date"},
+          "end_date": {"type": "string", "format": "date"}
+        }
+      }
+    },
+    "surgeries": {"type": "array", "items": {"type": "string"}},
+    "vaccinations": {"type": "array", "items": {"type": "string"}},
+    "lifestyle": {
+      "type": "object",
+      "properties": {
+        "diet": {"type": "string"},
+        "exercise": {"type": "string"},
+        "tobacco": {"type": "string"},
+        "alcohol": {"type": "string"}
+      }
+    },
+    "goals": {"type": "array", "items": {"type": "string"}},
+    "consents": {
+      "type": "object",
+      "properties": {
+        "data_storage": {"type": "boolean"},
+        "wearables": {"type": "boolean"},
+        "health_portal": {"type": "boolean"}
+      }
+    },
+    "relationships": {
+      "type": "array",
+      "description": "RBAC relationships (e.g., parent_of)",
+      "items": {
+        "type": "object",
+        "required": ["type", "target_id"],
+        "properties": {
+          "type": {"type": "string", "enum": ["parent_of", "guardian_of", "dependent_of"]},
+          "target_id": {"type": "string"}
+        }
+      }
+    },
+    "preferences": {
+      "type": "object",
+      "properties": {
+        "units": {"type": "string", "enum": ["metric", "imperial"]},
+        "language": {"type": "string"},
+        "alt_medicine": {"type": "boolean"}
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/ai/consult/response.schema.json",
+  "type": "object",
+  "required": ["differentials", "plan"],
+  "properties": {
+    "differentials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["condition", "likelihood", "rationale"],
+        "properties": {
+          "condition": { "type": "string" },
+          "likelihood": { "type": "string", "enum": ["Low", "Medium", "High"] },
+          "rationale": { "type": "string" }
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "required": ["selfCare", "otc", "seeDoctorIf"],
+      "properties": {
+        "selfCare": { "type": "array", "items": { "type": "string" } },
+        "otc": { "type": "array", "items": { "type": "string" } },
+        "seeDoctorIf": { "type": "array", "items": { "type": "string" } },
+        "clinician": {
+          "type": "object",
+          "properties": {
+            "suggestedLabs": { "type": "array", "items": { "type": "string" } },
+            "considerReferrals": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Follow-up questions to refine diagnosis when info is insufficient"
+    }
+  },
+  "additionalProperties": false
+}

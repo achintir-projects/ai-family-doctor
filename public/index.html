@@ -1,0 +1,165 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Family Doctor API — Quick Test</title>
+    <style>
+      body { font-family: system-ui, Arial, sans-serif; margin: 24px; }
+      input, button, select, textarea { padding: 6px; margin: 4px 0; }
+      .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+      code { background: #f6f8fa; padding: 2px 4px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <h1>AI Family Doctor API — Quick Test</h1>
+    <p>
+      Server status: <span id="status">checking…</span>
+      (<a href="/health" target="_blank">/health</a>)
+    </p>
+
+    <div class="card">
+      <h2>1) Login</h2>
+      <label>Username <input id="username" value="admin"/></label><br/>
+      <label>Password <input id="password" value="admin123" type="password"/></label><br/>
+      <button id="loginBtn">Login</button>
+      <div>Token: <code id="token"></code></div>
+    </div>
+
+    <div class="card">
+      <h2>2) Members</h2>
+      <button id="listMembersBtn">List Members</button>
+      <div id="members"></div>
+      <h3>Add Member</h3>
+      <label>Name <input id="mname" placeholder="Full name"/></label>
+      <label>DOB <input id="mdob" type="date"/></label>
+      <label>Sex
+        <select id="msex">
+          <option value="female">female</option>
+          <option value="male">male</option>
+          <option value="intersex">intersex</option>
+          <option value="unknown">unknown</option>
+          <option value="prefer_not_to_say">prefer_not_to_say</option>
+        </select>
+      </label>
+      <button id="addMemberBtn">Add Member</button>
+    </div>
+
+    <div class="card">
+      <h2>3) Consultation</h2>
+      <label>Member ID <input id="cid" placeholder="member id"/></label><br/>
+      <label>Symptoms <textarea id="csx" rows="2" placeholder="e.g., chest pain and sweating"></textarea></label><br/>
+      <label>Severity
+        <select id="csev">
+          <option value="mild">mild</option>
+          <option value="moderate" selected>moderate</option>
+          <option value="severe">severe</option>
+        </select>
+      </label>
+      <button id="addConsultBtn">Create Consultation</button>
+      <pre id="consultOut"></pre>
+    </div>
+
+    <div class="card">
+      <h2>4) AI Consult (LLM)</h2>
+      <label>Mode
+        <select id="aimode">
+          <option value="guided" selected>guided</option>
+          <option value="clinician">clinician</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="persist"/> Persist</label>
+      <label>Consult ID (optional to attach) <input id="consultId" placeholder="existing consult id"/></label>
+      <div>Attach media (image/audio): <input type="file" id="upfile" multiple/></div>
+      <button id="runAI">Run AI Consult</button>
+      <pre id="aiOut"></pre>
+    </div>
+
+    <script>
+      const uploadFile = async (file) => {
+        const fd = new FormData();
+        fd.append('file', file);
+        const r = await fetch('/api/uploads', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd });
+        if (!r.ok) throw new Error('Upload failed');
+        return (await r.json()).id;
+      };
+      const statusEl = document.getElementById('status');
+      const tokenEl = document.getElementById('token');
+      const membersEl = document.getElementById('members');
+      let token = '';
+
+      async function ping() {
+        try {
+          const r = await fetch('/health');
+          const j = await r.json();
+          statusEl.textContent = j.ok ? 'OK' : 'Down';
+        } catch (e) {
+          statusEl.textContent = 'Down';
+        }
+      }
+
+      document.getElementById('loginBtn').onclick = async () => {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const r = await fetch('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+        const j = await r.json();
+        if (r.ok) {
+          token = j.token;
+          tokenEl.textContent = token.slice(0, 16) + '…';
+          alert('Logged in');
+        } else {
+          alert('Login failed: ' + (j.error || r.status));
+        }
+      };
+
+      document.getElementById('listMembersBtn').onclick = async () => {
+        const r = await fetch('/api/members', { headers: { Authorization: 'Bearer ' + token }});
+        if (!r.ok) return alert('List failed: ' + r.status);
+        const j = await r.json();
+        membersEl.textContent = JSON.stringify(j, null, 2);
+        if (j && j[0]) document.getElementById('cid').value = j[0].id;
+      };
+
+      document.getElementById('addMemberBtn').onclick = async () => {
+        const name = document.getElementById('mname').value;
+        const dob = document.getElementById('mdob').value;
+        const sex = document.getElementById('msex').value;
+        const r = await fetch('/api/members', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ name, dob, sex }) });
+        const j = await r.json();
+        if (!r.ok) return alert('Create failed: ' + (j.error || r.status));
+        alert('Member created: ' + j.id);
+      };
+
+      document.getElementById('addConsultBtn').onclick = async () => {
+        const memberId = document.getElementById('cid').value;
+        const symptoms = document.getElementById('csx').value;
+        const severity = document.getElementById('csev').value;
+        const r = await fetch('/api/consultations', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ memberId, symptoms, severity }) });
+        const j = await r.json();
+        document.getElementById('consultOut').textContent = JSON.stringify(j, null, 2);
+        if (!r.ok) alert('Consult failed: ' + (j.error || r.status));
+      };
+
+      document.getElementById('runAI').onclick = async () => {
+        const memberId = document.getElementById('cid').value;
+        const symptoms = document.getElementById('csx').value;
+        const severity = document.getElementById('csev').value;
+        const mode = document.getElementById('aimode').value;
+        const persist = document.getElementById('persist').checked;
+        const consultId = document.getElementById('consultId').value || undefined;
+        const files = document.getElementById('upfile').files;
+        const uploadIds = [];
+        for (let i = 0; i < files.length; i++) {
+          const id = await uploadFile(files[i]);
+          uploadIds.push(id);
+        }
+        const r = await fetch('/ai/consult', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ memberId, symptoms, severity, mode, uploadIds, persist, consultId }) });
+        const j = await r.json();
+        document.getElementById('aiOut').textContent = JSON.stringify(j, null, 2);
+        if (!r.ok) alert('AI consult failed: ' + (j.error || r.status));
+      };
+
+      ping();
+    </script>
+  </body>
+</html>
