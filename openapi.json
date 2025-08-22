@@ -92,7 +92,14 @@
             }
           },
           "attachments": { "type": "array", "items": { "type": "object", "properties": { "note": { "type": "string" } } } },
-          "questions": { "type": "array", "items": { "type": "string" } }
+          "questions": { "type": "array", "items": { "type": "string" } },
+          "explain": {
+            "type": "object",
+            "properties": {
+              "riskModifiers": { "type": "array", "items": { "type": "string" } },
+              "similar": { "type": "array", "items": { "type": "object", "properties": { "id": {"type":"string"}, "score": {"type":"number"} } } }
+            }
+          }
         }
       }
     }
@@ -133,6 +140,24 @@
         "security": [{"bearerAuth": []}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["question"], "properties": {"question": {"type":"string"}, "mode": {"type":"string","enum":["guided","clinician"]}, "k": {"type":"number","default": 3}}}}}},
         "responses": {"200": {"description": "OK"}}
+      }
+    },
+    "/ai/vision/derm": {
+      "post": {
+        "summary": "Dermatology image analysis",
+        "description": "Analyze up to 3 uploaded images for dermatologic findings.",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object", "properties": {"uploadIds": {"type":"array", "items": {"type":"string"}}}, "required": ["uploadIds"]}}}},
+        "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type":"object", "properties": {"disclaimer": {"type":"string"}, "notes": {"type":"array","items": {"type":"string"}}, "differentials": {"type":"array","items": {"type":"object","properties": {"condition": {"type":"string"}, "likelihood": {"type":"string"}, "rationale": {"type":"string"}}}}}}}}}
+      }
+    },
+    "/ai/audio/cough": {
+      "post": {
+        "summary": "Cough audio classification (prototype)",
+        "description": "Transcribe uploaded cough audio and classify by simple keyword rules.",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object", "properties": {"uploadId": {"type":"string"}, "uploadIds": {"type":"array","items": {"type":"string"}}}}}}},
+        "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type":"object", "properties": {"disclaimer": {"type":"string"}, "transcript": {"type":"string"}, "classification": {"type":"string"}, "notes": {"type":"array","items": {"type":"string"}}}}}}}}
       }
     },
     "/api/consultations/{id}/orders": {
