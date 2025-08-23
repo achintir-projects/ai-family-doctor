@@ -113,8 +113,11 @@ export default function AIConsultPage() {
                         <div style={{ fontSize: 12, color: '#666' }}>~{pct}% (range {range[0]}–{range[1]}%)</div>
                         {mode === 'clinician' && result.codes?.length ? (
                           <div style={{ fontSize: 12, color: '#555' }}>
-                            {result.codes.filter((c:any)=>c.condition===d.condition).map((c:any)=> (
-                              <span key={c.condition}> ICD-10: {c.icd10 || '-'} SNOMED: {c.snomed || '-'} </span>
+                            {result.codes.filter((c:any)=>c.condition===d.condition).map((c:any, idx:number)=> (
+                              <span key={idx}>
+                                <strong>ICD-10:</strong> <strong>{c.icd10 || '-'}</strong> &nbsp; 
+                                <strong>SNOMED:</strong> <strong>{c.snomed || '-'}</strong>
+                              </span>
                             ))}
                           </div>
                         ) : null}

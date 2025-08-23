@@ -22,6 +22,7 @@ export type LLMOutput = {
 
 export type VisionAnalysis = { notes: string[]; differentials?: { condition: string; likelihood: 'Low'|'Medium'|'High'; rationale: string }[] };
 export type AudioAnalysis = { transcript?: string; notes: string[] };
+export type VisionOptions = { area?: string; lighting?: string; promptNote?: string };
 
 function readSystemPrompt(): string {
   const p = path.resolve('AI_Family_Doctor_System_Prompt.md');
@@ -167,13 +168,20 @@ export async function consultWithLLM(input: LLMInput): Promise<LLMOutput> {
   }
 }
 
-export async function analyzeImages(buffers: Buffer[]): Promise<VisionAnalysis> {
+export async function analyzeImages(buffers: Buffer[], opts: VisionOptions = {}): Promise<VisionAnalysis> {
   const apiKey = process.env.OPENAI_API_KEY;
   const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
   if (!apiKey) return { notes: ['Vision analysis unavailable (no API key).'] };
   const images = buffers.slice(0, 3).map((buf) => `data:image/png;base64,${buf.toString('base64')}`);
+  const focus = [`Analyze dermatologic findings.`,
+    'Look for infection, inflammation, malignancy.',
+    opts.area ? `Body area: ${opts.area}.` : '',
+    opts.lighting ? `Lighting: ${opts.lighting}.` : '',
+    opts.promptNote ? opts.promptNote : '',
+    'Return a compact JSON with notes[] and optional differentials[].'
+  ].filter(Boolean).join(' ');
   const content: any[] = [
-    { type: 'text', text: 'Analyze dermatologic findings. Look for infection, inflammation, malignancy. Return a compact JSON with notes[] and optional differentials[].' }
+    { type: 'text', text: focus }
   ];
   for (const url of images) content.push({ type: 'image_url', image_url: { url } });
   const resp = await fetch('https://api.openai.com/v1/chat/completions', {

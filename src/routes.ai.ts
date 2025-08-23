@@ -213,7 +213,7 @@ router.post('/ai/explain', async (req, res) => {
 
 // Dedicated dermatology vision endpoint
 router.post('/ai/vision/derm', async (req, res) => {
-  const { uploadIds = [] } = (req.body || {}) as { uploadIds?: string[] };
+  const { uploadIds = [], area, lighting, promptNote } = (req.body || {}) as { uploadIds?: string[]; area?: string; lighting?: string; promptNote?: string };
   if (!Array.isArray(uploadIds) || uploadIds.length === 0) return res.status(400).json({ error: 'uploadIds_required' });
   const buffers: Buffer[] = [];
   for (const id of uploadIds.slice(0, 3)) {
@@ -221,7 +221,7 @@ router.post('/ai/vision/derm', async (req, res) => {
     if (buf) buffers.push(buf);
   }
   if (buffers.length === 0) return res.status(400).json({ error: 'no_media_found' });
-  const vision = await analyzeImages(buffers);
+  const vision = await analyzeImages(buffers, { area, lighting, promptNote });
   return res.json({ disclaimer: DISCLAIMER, notes: vision.notes || [], differentials: vision.differentials || [] });
 });
 

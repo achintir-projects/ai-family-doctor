@@ -147,7 +147,7 @@
         "summary": "Dermatology image analysis",
         "description": "Analyze up to 3 uploaded images for dermatologic findings.",
         "security": [{"bearerAuth": []}],
-        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object", "properties": {"uploadIds": {"type":"array", "items": {"type":"string"}}}, "required": ["uploadIds"]}}}},
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object", "properties": {"uploadIds": {"type":"array", "items": {"type":"string"}}, "area": {"type":"string"}, "lighting": {"type":"string"}, "promptNote": {"type":"string"}}, "required": ["uploadIds"]}}}},
         "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type":"object", "properties": {"disclaimer": {"type":"string"}, "notes": {"type":"array","items": {"type":"string"}}, "differentials": {"type":"array","items": {"type":"object","properties": {"condition": {"type":"string"}, "likelihood": {"type":"string"}, "rationale": {"type":"string"}}}}}}}}}
       }
     },

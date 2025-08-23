@@ -34,7 +34,27 @@ async function run() {
     emergencies: results.filter(r => r.disposition === 'emergency').length,
     urgentCare: results.filter(r => r.disposition === 'urgent_care').length,
   };
-  console.log(JSON.stringify({ metrics, results }, null, 2));
+
+  // Threshold checks
+  const thresholds = { minEmergencies: 1 };
+  const pass = metrics.emergencies >= thresholds.minEmergencies;
+
+  // CSV export to dist/evaluate.csv
+  const rows = [
+    ['case','redFlag','disposition','top1','top2','top3'].join(',')
+  ];
+  for (const r of results) {
+    const tops = (r.topDifferentials || []).map((d:any)=>d.condition);
+    const line = [r.case, r.redFlag||'', r.disposition, tops[0]||'', tops[1]||'', tops[2]||'']
+      .map((v:string)=>`"${String(v).replace(/"/g,'""')}"`).join(',');
+    rows.push(line);
+  }
+  const csv = rows.join('\n');
+  const fs = await import('fs');
+  await fs.promises.mkdir('dist', { recursive: true });
+  await fs.promises.writeFile('dist/evaluate.csv', csv, 'utf8');
+
+  console.log(JSON.stringify({ metrics, thresholds, pass, csvPath: 'dist/evaluate.csv', results }, null, 2));
 }
 
 run().catch((e) => {
