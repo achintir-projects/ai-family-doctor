@@ -15,8 +15,8 @@ export default function ClinicianPage() {
 
   return (
     <div>
-      <h1>Clinician Switchboard</h1>
-      <p><a href="/">Login</a> · <a href="/household">Household</a></p>
+      <h1>Clinician Console</h1>
+      <p><a href="/">Sign in</a> · <a href="/household">Family</a></p>
       <div>
         <input value={householdSub} onChange={e=>setHouseholdSub(e.target.value)} placeholder="Household sub (admin user sub)" />
         <button onClick={loadMembers}>Load Members</button>

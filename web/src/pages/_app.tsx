@@ -9,11 +9,11 @@ export default function App({ Component, pageProps }: AppProps) {
       <header className="header">
         <div className="brand">AI Family Doctor</div>
         <nav className="nav">
-          <Link href="/">Login</Link>
-          <Link href="/household">Household</Link>
-          <Link href="/consults">Consults</Link>
-          <Link href="/ai-consult">AI Consult</Link>
-          <Link href="/pricing">Pricing</Link>
+          <Link href="/">Sign in</Link>
+          <Link href="/household">Family</Link>
+          <Link href="/consults">My Visits</Link>
+          <Link href="/ai-consult">Ask a doctor (AI)</Link>
+          <Link href="/pricing">Plans & Billing</Link>
           <button
             className="btn secondary"
             onClick={() => {

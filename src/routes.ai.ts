@@ -69,7 +69,13 @@ router.post('/ai/consult', async (req, res) => {
       if (buf) buffers.push(buf);
     }
     if (buffers.length) {
-      const vision = await analyzeImages(buffers);
+      const { area, lighting, promptNote, visionDomain } = (req.body || {}) as any;
+      let pn = promptNote as string | undefined;
+      if (visionDomain === 'radiology') {
+        const radHint = 'Interpret as radiology image (e.g., X-ray). Comment on fracture/dislocation, consolidation/effusion, device lines. Include differential and highlight any critical findings.';
+        pn = pn ? `${pn} ${radHint}` : radHint;
+      }
+      const vision = await analyzeImages(buffers, { area, lighting, promptNote: pn });
       if (vision.notes?.length) attachments.push(...vision.notes.map((t) => ({ note: t })));
       if (vision.differentials?.length) {
         // merge top image differentials in

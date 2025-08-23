@@ -29,8 +29,8 @@ export default function ConsultsPage() {
 
   return (
     <div>
-      <h1>Consultations</h1>
-      <p><a href="/household">Household</a> · <a href="/ai-consult">AI Consult</a></p>
+      <h1>My Visits</h1>
+      <p><a href="/household">Family</a> · <a href="/ai-consult">Ask a doctor (AI)</a></p>
       <div>
         <select value={memberId} onChange={e=>setMemberId(e.target.value)}>
           {members.map((m:any) => <option key={m.id} value={m.id}>{m.name}</option>)}

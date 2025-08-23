@@ -39,8 +39,8 @@ export default function LoginPage() {
           </label>
         </div>
         <div style={{ marginTop: 12 }}>
-          <button className="btn" onClick={login}>Login</button>
-          <a href="/clinician" style={{ marginLeft: 12 }} className="btn secondary">Clinician Switchboard</a>
+          <button className="btn" onClick={login}>Sign in</button>
+          <a href="/clinician" style={{ marginLeft: 12 }} className="btn secondary">Clinician Console</a>
         </div>
       </div>
       <div className="card">

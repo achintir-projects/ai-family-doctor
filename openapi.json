@@ -54,7 +54,11 @@
           "vitals": { "$ref": "#/components/schemas/Vitals" },
           "mode": { "type": "string", "enum": ["guided", "clinician"], "default": "guided" },
           "override": { "type": "boolean", "description": "Proceed despite red flags" },
-          "uploadIds": { "type": "array", "items": { "type": "string" }, "description": "IDs from /api/uploads" }
+          "uploadIds": { "type": "array", "items": { "type": "string" }, "description": "IDs from /api/uploads" },
+           "visionDomain": { "type": "string", "enum": ["derm","radiology"], "description": "Optional: tailor vision analysis for dermatology vs imaging" },
+           "area": { "type": "string" },
+           "lighting": { "type": "string" },
+           "promptNote": { "type": "string" }
         }
       },
       "AIConsultResponse": {

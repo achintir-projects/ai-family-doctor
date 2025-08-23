@@ -28,8 +28,8 @@ export default function HouseholdPage() {
   return (
     <div>
       <div className="card">
-        <h1>Household</h1>
-        <p className="small"><a href="/consults">Consultations</a> · <a href="/ai-consult">AI Consult</a> · <a href="/clinician">Clinician Switchboard</a></p>
+        <h1>Family</h1>
+        <p className="small"><a href="/consults">My Visits</a> · <a href="/ai-consult">Ask a doctor (AI)</a> · <a href="/clinician">Clinician Console</a></p>
         <h2>Members</h2>
         <ul className="list">
           {members.map(m => <li key={m.id}>{m.name} — {m.dob} — {m.sex}</li>)}

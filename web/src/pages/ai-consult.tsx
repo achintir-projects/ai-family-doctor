@@ -21,6 +21,9 @@ export default function AIConsultPage() {
   const [dermLighting, setDermLighting] = useState('');
   const [dermPrompt, setDermPrompt] = useState('');
   const [dermResult, setDermResult] = useState<any>(null);
+
+  // Image analysis domain for full consult uploads
+  const [analysisType, setAnalysisType] = useState<'derm'|'radiology'>('derm');
   
   useEffect(() => { 
     load();
@@ -54,6 +57,7 @@ export default function AIConsultPage() {
         }
       }
       const payload: any = { memberId, symptoms, severity, mode, uploadIds, persist };
+      if (dermArea) payload.area = dermArea; if (dermLighting) payload.lighting = dermLighting; if (dermPrompt) payload.promptNote = dermPrompt; payload.visionDomain = analysisType;
       if (consultId) payload.consultId = consultId;
       const j = await api('/ai/consult', { method: 'POST', body: JSON.stringify(payload) });
       setResult(j);
@@ -82,8 +86,8 @@ export default function AIConsultPage() {
 
   return (
     <div>
-      <h1>AI Consult</h1>
-      <p><a href="/household">Household</a> · <a href="/consults">Consultations</a></p>
+      <h1>Ask a doctor (AI)</h1>
+      <p><a href="/household">Family</a> · <a href="/consults">My Visits</a></p>
       <div style={{ padding: 8, background: '#f0f4ff', border: '1px solid #c3d0ff', marginBottom: 8 }}>
         Mode: <strong>{roleBanner === 'clinician' ? 'Clinician' : 'Guided (Family)'}</strong>
       </div>
@@ -103,7 +107,13 @@ export default function AIConsultPage() {
         </select>
         <label><input type="checkbox" checked={persist} onChange={e=>setPersist(e.target.checked)} /> Persist</label>
         <input value={consultId} onChange={e=>setConsultId(e.target.value)} placeholder="Consult ID (optional)" />
-        <input type="file" multiple onChange={e=>setFiles(e.target.files)} />
+        <input type="file" multiple accept="image/*" capture="environment" onChange={e=>setFiles(e.target.files)} />
+        <label style={{ marginLeft: 8 }}>Image analysis type
+          <select value={analysisType} onChange={e=>setAnalysisType(e.target.value as any)}>
+            <option value="derm">Dermatology</option>
+            <option value="radiology">Imaging (X-ray)</option>
+          </select>
+        </label>
         <button onClick={run}>Run</button>
       </div>
 
