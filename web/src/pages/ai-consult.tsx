@@ -39,6 +39,30 @@ export default function AIConsultPage() {
     } catch {}
   }, []);
 
+  // Persist vision options per-member in localStorage
+  useEffect(() => {
+    try {
+      if (!memberId) return;
+      const key = `visionPrefs:${memberId}`;
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        const v = JSON.parse(saved);
+        if (v.area) setDermArea(v.area);
+        if (v.lighting) setDermLighting(v.lighting);
+        if (v.promptNote) setDermPrompt(v.promptNote);
+        if (v.visionDomain) setAnalysisType(v.visionDomain);
+      }
+    } catch {}
+  }, [memberId]);
+  useEffect(() => {
+    try {
+      if (!memberId) return;
+      const key = `visionPrefs:${memberId}`;
+      const val = JSON.stringify({ area: dermArea, lighting: dermLighting, promptNote: dermPrompt, visionDomain: analysisType });
+      localStorage.setItem(key, val);
+    } catch {}
+  }, [memberId, dermArea, dermLighting, dermPrompt, analysisType]);
+
   async function load() {
     try { const m = await api('/api/members'); setMembers(m); setMemberId(m[0]?.id || ''); } catch {}
   }
@@ -107,7 +131,14 @@ export default function AIConsultPage() {
         </select>
         <label><input type="checkbox" checked={persist} onChange={e=>setPersist(e.target.checked)} /> Persist</label>
         <input value={consultId} onChange={e=>setConsultId(e.target.value)} placeholder="Consult ID (optional)" />
-        <input type="file" multiple accept="image/*" capture="environment" onChange={e=>setFiles(e.target.files)} />
+        <div style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+          <label className="small">Take a photo
+            <input type="file" multiple accept="image/*" capture="environment" onChange={e=>setFiles(e.target.files)} />
+          </label>
+          <label className="small">Upload files (images/PDF)
+            <input type="file" multiple accept="image/*,application/pdf" onChange={e=>setFiles(e.target.files)} />
+          </label>
+        </div>
         <label style={{ marginLeft: 8 }}>Image analysis type
           <select value={analysisType} onChange={e=>setAnalysisType(e.target.value as any)}>
             <option value="derm">Dermatology</option>
@@ -165,6 +196,19 @@ export default function AIConsultPage() {
             ) : null}
           </div>
         )}
+      </div>
+
+      {/* Imaging tips */}
+      <div className="card" style={{ marginTop: 8 }}>
+        <h3>Imaging tips (X-ray photos)</h3>
+        <ul className="list small">
+          <li>Photograph the entire film, straight-on, with minimal glare.</li>
+          <li>Use even lighting; avoid reflections and shadows; step back and zoom to reduce perspective distortion.</li>
+          <li>If multiple views exist (AP/LAT), capture each view separately.</li>
+        </ul>
+        <div className="small" style={{ color: '#555' }}>
+          Note: This prototype analyzes images only (JPG/PNG). DICOM/PDF are not processed in-browser.
+        </div>
       </div>
 
       {result && (

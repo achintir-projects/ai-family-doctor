@@ -32,7 +32,7 @@ export default function HouseholdPage() {
         <p className="small"><a href="/consults">My Visits</a> · <a href="/ai-consult">Ask a doctor (AI)</a> · <a href="/clinician">Clinician Console</a></p>
         <h2>Members</h2>
         <ul className="list">
-          {members.map(m => <li key={m.id}>{m.name} — {m.dob} — {m.sex}</li>)}
+        {members.map(m => <li key={m.id}><a href={`/member/${m.id}`}>{m.name}</a> — {m.dob} — {m.sex}</li>)}
         </ul>
         <h3>Add member</h3>
         <div className="grid">

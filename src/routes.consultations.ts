@@ -40,7 +40,9 @@ router.get('/api/consultations', async (req, res) => {
   const sub = (req as any).user?.sub || 'default';
   const id = `consults-${sub}`;
   const existing = (await readEncrypted<{ items: Consultation[] }>(CCOL, id)) ?? { items: [] };
-  return res.json(existing.items);
+  const { memberId } = req.query as any;
+  const items = memberId ? existing.items.filter((x) => x.memberId === memberId) : existing.items;
+  return res.json(items);
 });
 
 router.get('/api/consultations/:id', async (req, res) => {

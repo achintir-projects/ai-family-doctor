@@ -149,9 +149,18 @@
     "/ai/vision/derm": {
       "post": {
         "summary": "Dermatology image analysis",
-        "description": "Analyze up to 3 uploaded images for dermatologic findings.",
+        "description": "Analyze up to 3 uploaded images for dermatologic findings. Only image/* are analyzed; PDFs/DICOM are not processed.",
         "security": [{"bearerAuth": []}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object", "properties": {"uploadIds": {"type":"array", "items": {"type":"string"}}, "area": {"type":"string"}, "lighting": {"type":"string"}, "promptNote": {"type":"string"}}, "required": ["uploadIds"]}}}},
+        "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type":"object", "properties": {"disclaimer": {"type":"string"}, "notes": {"type":"array","items": {"type":"string"}}, "differentials": {"type":"array","items": {"type":"object","properties": {"condition": {"type":"string"}, "likelihood": {"type":"string"}, "rationale": {"type":"string"}}}}}}}}}
+      }
+    },
+    "/ai/vision/radiology": {
+      "post": {
+        "summary": "Radiology image analysis (prototype)",
+        "description": "Analyze up to 3 uploaded radiology images (e.g., X-ray). Only image/* are analyzed; PDFs/DICOM are not processed.",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object", "properties": {"uploadIds": {"type":"array", "items": {"type":"string"}}, "promptNote": {"type":"string"}}, "required": ["uploadIds"]}}}},
         "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type":"object", "properties": {"disclaimer": {"type":"string"}, "notes": {"type":"array","items": {"type":"string"}}, "differentials": {"type":"array","items": {"type":"object","properties": {"condition": {"type":"string"}, "likelihood": {"type":"string"}, "rationale": {"type":"string"}}}}}}}}}
       }
     },

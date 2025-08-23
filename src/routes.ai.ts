@@ -65,8 +65,13 @@ router.post('/ai/consult', async (req, res) => {
   if (Array.isArray(uploadIds) && uploadIds.length > 0) {
     const buffers: Buffer[] = [];
     for (const upId of uploadIds.slice(0, 3)) {
-      const buf = await readEncryptedFile('uploads', upId);
-      if (buf) buffers.push(buf);
+      const meta = await (await import('./storage.js')).readEncrypted<any>('uploads', upId + '.meta');
+      if (meta && /^image\//.test(meta.mime)) {
+        const buf = await readEncryptedFile('uploads', upId);
+        if (buf) buffers.push(buf);
+      } else if (meta) {
+        attachments.push({ note: `Unsupported file type for vision: ${meta.mime}. Please upload image files (JPG/PNG). DICOM not supported in-browser.` });
+      }
     }
     if (buffers.length) {
       const { area, lighting, promptNote, visionDomain } = (req.body || {}) as any;
@@ -223,11 +228,32 @@ router.post('/ai/vision/derm', async (req, res) => {
   if (!Array.isArray(uploadIds) || uploadIds.length === 0) return res.status(400).json({ error: 'uploadIds_required' });
   const buffers: Buffer[] = [];
   for (const id of uploadIds.slice(0, 3)) {
-    const buf = await readEncryptedFile('uploads', id);
-    if (buf) buffers.push(buf);
+    const meta = await (await import('./storage.js')).readEncrypted<any>('uploads', id + '.meta');
+    if (meta && /^image\//.test(meta.mime)) {
+      const buf = await readEncryptedFile('uploads', id);
+      if (buf) buffers.push(buf);
+    }
   }
   if (buffers.length === 0) return res.status(400).json({ error: 'no_media_found' });
   const vision = await analyzeImages(buffers, { area, lighting, promptNote });
+  return res.json({ disclaimer: DISCLAIMER, notes: vision.notes || [], differentials: vision.differentials || [] });
+});
+
+// Imaging (radiology) vision endpoint
+router.post('/ai/vision/radiology', async (req, res) => {
+  const { uploadIds = [], promptNote } = (req.body || {}) as { uploadIds?: string[]; promptNote?: string };
+  if (!Array.isArray(uploadIds) || uploadIds.length === 0) return res.status(400).json({ error: 'uploadIds_required' });
+  const buffers: Buffer[] = [];
+  for (const id of uploadIds.slice(0, 3)) {
+    const meta = await (await import('./storage.js')).readEncrypted<any>('uploads', id + '.meta');
+    if (meta && /^image\//.test(meta.mime)) {
+      const buf = await readEncryptedFile('uploads', id);
+      if (buf) buffers.push(buf);
+    }
+  }
+  if (buffers.length === 0) return res.status(400).json({ error: 'no_media_found' });
+  const radHint = 'Interpret as radiology image (e.g., X-ray). Comment on fracture/dislocation, consolidation/effusion, device lines. Include differential and highlight any critical findings.';
+  const vision = await analyzeImages(buffers, { promptNote: promptNote ? `${promptNote} ${radHint}` : radHint });
   return res.json({ disclaimer: DISCLAIMER, notes: vision.notes || [], differentials: vision.differentials || [] });
 });
 
