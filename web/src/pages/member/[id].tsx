@@ -33,7 +33,10 @@ export default function MemberDetailsPage() {
         </div>
       ) : (<div className="card">Loading…</div>)}
       <div className="card">
-        <h2>History</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 style={{ margin: 0 }}>History</h2>
+          {member && (<a className="btn" href={`/ai-consult?memberId=${encodeURIComponent(member.id)}`}>Start AI consult for this member</a>)}
+        </div>
         {consults.length === 0 ? (
           <div className="small">No consultations yet.</div>
         ) : (
@@ -46,6 +49,8 @@ export default function MemberDetailsPage() {
                   <a href={`${API_URL}/api/consultations/${c.id}/pdf`} target="_blank" rel="noreferrer">PDF</a>
                   {' '}·{' '}
                   <a href={`${API_URL}/api/consultations/${c.id}/fhir`} target="_blank" rel="noreferrer">FHIR</a>
+                  {' '}·{' '}
+                  <a href={`/visit/${c.id}`}>Open details</a>
                 </div>
                 {c.aiResult?.differentials?.length ? (
                   <div style={{ marginTop: 6 }}>

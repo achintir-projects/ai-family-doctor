@@ -16,16 +16,27 @@ export default function ClinicianPage() {
   return (
     <div>
       <h1>Clinician Console</h1>
+      <p className="small">Restricted area — clinician role required. Access is audited.</p>
       <p><a href="/">Sign in</a> · <a href="/household">Family</a></p>
-      <div>
-        <input value={householdSub} onChange={e=>setHouseholdSub(e.target.value)} placeholder="Household sub (admin user sub)" />
-        <button onClick={loadMembers}>Load Members</button>
-        <button onClick={loadConsults}>Load Consultations</button>
+      <div className="card">
+        <div className="grid">
+          <input value={householdSub} onChange={e=>setHouseholdSub(e.target.value)} placeholder="Household sub (admin user sub)" />
+          <div>
+            <button className="btn" onClick={loadMembers}>Load Members</button>
+            <button className="btn secondary" style={{ marginLeft: 8 }} onClick={loadConsults}>Load Consultations</button>
+          </div>
+        </div>
       </div>
-      <h3>Members</h3>
-      <ul>{members.map(m => <li key={m.id}>{m.name} — {m.dob}</li>)}</ul>
-      <h3>Consultations</h3>
-      <ul>{consults.map(c => <li key={c.id}>{c.createdAt} — {c.symptoms}</li>)}</ul>
+      <div className="grid">
+        <div className="card">
+          <h3>Members</h3>
+          <ul className="list">{members.map(m => <li key={m.id}><a href={`/member/${m.id}`}>{m.name}</a> — {m.dob}</li>)}</ul>
+        </div>
+        <div className="card">
+          <h3>Consultations</h3>
+          <ul className="list">{consults.map(c => <li key={c.id}><a href={`/visit/${c.id}`}>{c.createdAt}</a> — {c.symptoms}</li>)}</ul>
+        </div>
+      </div>
     </div>
   );
 }

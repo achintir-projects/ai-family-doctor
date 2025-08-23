@@ -45,14 +45,15 @@ export default function ConsultsPage() {
       </div>
       <ul>
         {consults.map((c:any) => (
-          <li key={c.id} style={{ marginBottom: 12 }}>
-            <div>
-              {c.createdAt} — {c.symptoms} — disposition: {c.disposition || '-'}
-              {' '}<a href={`${API_URL}/api/consultations/${c.id}/pdf`} target="_blank">PDF</a>
-              {' '}<a href={`${API_URL}/api/consultations/${c.id}/fhir`} target="_blank">FHIR</a>
-            </div>
-            <div style={{ marginTop: 6 }}>
-              <em>Quick orders</em>
+        <li key={c.id} style={{ marginBottom: 12 }}>
+        <div>
+        {c.createdAt} — {c.symptoms} — disposition: {c.disposition || '-'}
+        {' '}<a href={`${API_URL}/api/consultations/${c.id}/pdf`} target="_blank">PDF</a>
+        {' '}<a href={`${API_URL}/api/consultations/${c.id}/fhir`} target="_blank">FHIR</a>
+          {' '}<a href={`/visit/${c.id}`}>Details</a>
+        </div>
+        <div style={{ marginTop: 6 }}>
+                  <em>Quick orders</em>
               <div>
                 <input placeholder="Labs (comma-separated)" value={newLabs} onChange={e=>setNewLabs(e.target.value)} />
                 <input placeholder="Imaging (comma-separated)" value={newImaging} onChange={e=>setNewImaging(e.target.value)} />

@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
+import { useRouter } from 'next/router';
 import { api } from '../lib/api';
 
 export default function AIConsultPage() {
+  const router = useRouter();
   const [members, setMembers] = useState<any[]>([]);
   const [memberId, setMemberId] = useState('');
   const [symptoms, setSymptoms] = useState('rash on forearm');
@@ -22,6 +24,10 @@ export default function AIConsultPage() {
   const [dermPrompt, setDermPrompt] = useState('');
   const [dermResult, setDermResult] = useState<any>(null);
   const [radiologyResult, setRadiologyResult] = useState<any>(null);
+
+  // Refs for file inputs
+  const cameraRef = useRef<HTMLInputElement | null>(null);
+  const uploadRef = useRef<HTMLInputElement | null>(null);
 
   // Image analysis domain for full consult uploads
   const [analysisType, setAnalysisType] = useState<'derm'|'radiology'>('derm');
@@ -65,7 +71,12 @@ export default function AIConsultPage() {
   }, [memberId, dermArea, dermLighting, dermPrompt, analysisType]);
 
   async function load() {
-    try { const m = await api('/api/members'); setMembers(m); setMemberId(m[0]?.id || ''); } catch {}
+    try {
+      const m = await api('/api/members');
+      setMembers(m);
+      const qmid = (router.query.memberId as string) || '';
+      setMemberId((qmid && m.find((x:any)=>x.id===qmid)) ? qmid : (m[0]?.id || ''));
+    } catch {}
   }
 
   async function run() {
@@ -153,12 +164,10 @@ export default function AIConsultPage() {
         <label><input type="checkbox" checked={persist} onChange={e=>setPersist(e.target.checked)} /> Persist</label>
         <input value={consultId} onChange={e=>setConsultId(e.target.value)} placeholder="Consult ID (optional)" />
         <div style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-          <label className="small">Take a photo
-            <input type="file" multiple accept="image/*" capture="environment" onChange={e=>setFiles(e.target.files)} />
-          </label>
-          <label className="small">Upload files (images/PDF)
-            <input type="file" multiple accept="image/*,application/pdf" onChange={e=>setFiles(e.target.files)} />
-          </label>
+          <input ref={cameraRef} type="file" multiple accept="image/*" capture="environment" onChange={e=>setFiles(e.target.files)} style={{ display: 'none' }} />
+          <input ref={uploadRef} type="file" multiple accept="image/*,application/pdf" onChange={e=>setFiles(e.target.files)} style={{ display: 'none' }} />
+          <button className="btn secondary" onClick={() => cameraRef.current?.click()}>Take a photo</button>
+          <button className="btn secondary" onClick={() => uploadRef.current?.click()}>Upload files</button>
         </div>
         <label style={{ marginLeft: 8 }}>Image analysis type
           <select value={analysisType} onChange={e=>setAnalysisType(e.target.value as any)}>
