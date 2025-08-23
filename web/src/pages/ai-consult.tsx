@@ -11,11 +11,17 @@ export default function AIConsultPage() {
   const [consultId, setConsultId] = useState('');
   const [files, setFiles] = useState<FileList | null>(null);
   const [result, setResult] = useState<any>(null);
-   const [qa, setQa] = useState('');
+  const [qa, setQa] = useState('');
   const [qaResult, setQaResult] = useState<any>(null);
   const [roleBanner, setRoleBanner] = useState<'guided'|'clinician'>('guided');
   const [answers, setAnswers] = useState<string[]>([]);
- 
+
+  // Derm analysis options/state
+  const [dermArea, setDermArea] = useState('');
+  const [dermLighting, setDermLighting] = useState('');
+  const [dermPrompt, setDermPrompt] = useState('');
+  const [dermResult, setDermResult] = useState<any>(null);
+  
   useEffect(() => { 
     load();
     try {
@@ -54,6 +60,26 @@ export default function AIConsultPage() {
     } catch (e) { alert('AI consult failed'); }
   }
 
+  async function runDerm() {
+    try {
+      const uploadIds: string[] = [];
+      if (files && files.length) {
+        for (let i = 0; i < files.length; i++) {
+          const fd = new FormData();
+          fd.append('file', files[i]);
+          const token = localStorage.getItem('token')!;
+          const r = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000') + '/api/uploads', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd });
+          const j = await r.json();
+          if (r.ok) uploadIds.push(j.id);
+        }
+      }
+      if (!uploadIds.length) { alert('Attach at least one image'); return; }
+      const body = { uploadIds, area: dermArea || undefined, lighting: dermLighting || undefined, promptNote: dermPrompt || undefined };
+      const j = await api('/ai/vision/derm', { method: 'POST', body: JSON.stringify(body) });
+      setDermResult(j);
+    } catch (e) { alert('Derm analysis failed'); }
+  }
+
   return (
     <div>
       <h1>AI Consult</h1>
@@ -80,6 +106,57 @@ export default function AIConsultPage() {
         <input type="file" multiple onChange={e=>setFiles(e.target.files)} />
         <button onClick={run}>Run</button>
       </div>
+
+      {/* Derm-specific options */}
+      <div className="card" style={{ marginTop: 8 }}>
+        <h3>Derm analysis options (optional)</h3>
+        <div>
+          <label>Area
+            <select value={dermArea} onChange={e=>setDermArea(e.target.value)}>
+              <option value="">(not specified)</option>
+              <option value="face">face</option>
+              <option value="scalp">scalp</option>
+              <option value="trunk">trunk</option>
+              <option value="forearm">forearm</option>
+              <option value="hand">hand</option>
+              <option value="leg">leg</option>
+              <option value="foot">foot</option>
+            </select>
+          </label>
+          <label style={{ marginLeft: 8 }}>Lighting
+            <select value={dermLighting} onChange={e=>setDermLighting(e.target.value)}>
+              <option value="">(not specified)</option>
+              <option value="daylight">daylight</option>
+              <option value="indoor">indoor</option>
+              <option value="flash">flash</option>
+            </select>
+          </label>
+        </div>
+        <div>
+          <input value={dermPrompt} onChange={e=>setDermPrompt(e.target.value)} placeholder="Optional note (e.g., include fungal vs eczema)" style={{ width: '60%' }} />
+        </div>
+        <div>
+          <button onClick={runDerm}>Analyze derm only</button>
+        </div>
+        {dermResult && (
+          <div style={{ marginTop: 8 }}>
+            <div><strong>Derm notes</strong>
+              <ul>
+                {(dermResult.notes||[]).map((n:string,i:number)=>(<li key={i}>{n}</li>))}
+              </ul>
+            </div>
+            {(dermResult.differentials||[]).length ? (
+              <div>
+                <strong>Derm differentials</strong>
+                <ul>
+                  {dermResult.differentials.map((d:any,i:number)=>(<li key={i}>{d.condition} — {d.likelihood}: {d.rationale}</li>))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+
       {result && (
         <div style={{whiteSpace: 'pre-wrap', marginTop: 12}}>
           <strong>Disposition:</strong> {result.disposition} {result.redFlagHit ? `(red flag: ${result.redFlagHit})` : ''}
@@ -163,9 +240,17 @@ export default function AIConsultPage() {
               <div style={{ marginTop: 12 }}>
                 <strong>Clinical calculators</strong>
                 <ul>
-                  {result.calculators.map((c:any, i:number) => (
-                    <li key={i}><em>{c.name}</em>: score {c.score} — {c.risk}; {c.notes?.join('; ')}</li>
-                  ))}
+                  {result.calculators.map((c:any, i:number) => {
+                    const badge = c.id==='HEART' ? ' (adult rule)'
+                      : c.id==='WELLS_PE' ? ' (adult rule)'
+                      : c.id==='PERC' ? ' (adult rule)'
+                      : c.id==='OTTAWA_ANKLE' || c.id==='OTTAWA_KNEE' ? ' (≥~5y applicability)'
+                      : c.id==='OTTAWA_CSPINE' ? ' (primarily adults)'
+                      : '';
+                    return (
+                      <li key={i}><em>{c.name}{badge}</em>: score {c.score} — {c.risk}; {c.notes?.join('; ')}</li>
+                    );
+                  })}
                 </ul>
               </div>
             ) : null}
