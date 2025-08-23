@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import { api } from '../../lib/api';
+import { api, API_URL } from '../../lib/api';
 
 export default function MemberDetailsPage() {
   const router = useRouter();
@@ -42,6 +42,21 @@ export default function MemberDetailsPage() {
               <li key={c.id}>
                 <div><strong>{new Date(c.createdAt).toLocaleString()}</strong> — {c.symptoms} — disposition: {c.disposition || '-'}</div>
                 {c.redFlagHit ? <div className="small">Red flag: {c.redFlagHit}</div> : null}
+                <div className="small">
+                  <a href={`${API_URL}/api/consultations/${c.id}/pdf`} target="_blank" rel="noreferrer">PDF</a>
+                  {' '}·{' '}
+                  <a href={`${API_URL}/api/consultations/${c.id}/fhir`} target="_blank" rel="noreferrer">FHIR</a>
+                </div>
+                {c.aiResult?.differentials?.length ? (
+                  <div style={{ marginTop: 6 }}>
+                    <em>AI differentials</em>
+                    <ul className="list">
+                      {c.aiResult.differentials.slice(0,5).map((d:any, i:number) => (
+                        <li key={i}>{d.condition} — {d.likelihood}: {d.rationale}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

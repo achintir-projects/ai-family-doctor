@@ -28,9 +28,35 @@ export default function App({ Component, pageProps }: AppProps) {
           >Toggle theme</button>
         </nav>
       </header>
-      <main className="container">
-        <Component {...pageProps} />
-      </main>
+      <div className="layout">
+        <aside className="sidebar">
+          <div className="brand">AI Family Doctor</div>
+          <div className="group small" style={{ opacity: 0.8, marginTop: 8 }}>For you</div>
+          <nav className="nav-vert">
+            <Link href="/">Sign in</Link>
+            <Link href="/household">Family</Link>
+            <Link href="/consults">My Visits</Link>
+            <Link href="/ai-consult">Ask a doctor (AI)</Link>
+          </nav>
+          <div className="group small" style={{ opacity: 0.8, marginTop: 12 }}>For clinicians</div>
+          <nav className="nav-vert">
+            <Link href="/clinician">Console</Link>
+            <Link href="/pricing">Plans & Billing</Link>
+          </nav>
+          <button
+            className="btn secondary"
+            onClick={() => {
+              const root = document.documentElement;
+              const dark = root.classList.toggle('theme-dark');
+              try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {}
+            }}
+            style={{ marginTop: 12 }}
+          >Toggle theme</button>
+        </aside>
+        <main className="content container">
+          <Component {...pageProps} />
+        </main>
+      </div>
     </>
   );
 }

@@ -35,6 +35,21 @@ body { background: var(--bg); color: var(--text); font-family: Inter, system-ui,
 .nav a { color: var(--muted); margin-left: 16px; text-decoration: none; }
 .nav a:hover { color: var(--text); }
 
+/* Sidebar layout (hidden on small screens) */
+.layout { display: block; }
+.sidebar { display: none; }
+.content { }
+
+@media (min-width: 1024px) {
+  .header { display: none; }
+  .layout { display: flex; }
+  .sidebar { display: block; width: 240px; padding: 16px; background: var(--panel); border-right: 1px solid var(--border); position: sticky; top: 0; height: 100vh; }
+  .nav-vert { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .nav-vert a { color: var(--muted); text-decoration: none; }
+  .nav-vert a:hover { color: var(--text); }
+  .content { flex: 1; max-width: none; margin: 0 auto; padding: 24px; }
+}
+
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 12px 0; box-shadow: 0 1px 0 rgba(0,0,0,0.12); }
 .card h2 { margin-top: 0; }
 

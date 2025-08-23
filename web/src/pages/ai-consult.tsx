@@ -21,6 +21,7 @@ export default function AIConsultPage() {
   const [dermLighting, setDermLighting] = useState('');
   const [dermPrompt, setDermPrompt] = useState('');
   const [dermResult, setDermResult] = useState<any>(null);
+  const [radiologyResult, setRadiologyResult] = useState<any>(null);
 
   // Image analysis domain for full consult uploads
   const [analysisType, setAnalysisType] = useState<'derm'|'radiology'>('derm');
@@ -106,6 +107,26 @@ export default function AIConsultPage() {
       const j = await api('/ai/vision/derm', { method: 'POST', body: JSON.stringify(body) });
       setDermResult(j);
     } catch (e) { alert('Derm analysis failed'); }
+  }
+
+  async function runRadiology() {
+    try {
+      const uploadIds: string[] = [];
+      if (files && files.length) {
+        for (let i = 0; i < files.length; i++) {
+          const fd = new FormData();
+          fd.append('file', files[i]);
+          const token = localStorage.getItem('token')!;
+          const r = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000') + '/api/uploads', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd });
+          const j = await r.json();
+          if (r.ok) uploadIds.push(j.id);
+        }
+      }
+      if (!uploadIds.length) { alert('Attach at least one image'); return; }
+      const body = { uploadIds, promptNote: dermPrompt || undefined };
+      const j = await api('/ai/vision/radiology', { method: 'POST', body: JSON.stringify(body) });
+      setRadiologyResult(j);
+    } catch (e) { alert('Imaging analysis failed'); }
   }
 
   return (
@@ -198,6 +219,23 @@ export default function AIConsultPage() {
         )}
       </div>
 
+      {radiologyResult && (
+        <div className="card" style={{ marginTop: 8 }}>
+          <strong>Imaging notes</strong>
+          <ul>
+            {(radiologyResult.notes||[]).map((n:string,i:number)=>(<li key={i}>{n}</li>))}
+          </ul>
+          {(radiologyResult.differentials||[]).length ? (
+            <div>
+              <strong>Imaging differentials</strong>
+              <ul>
+                {radiologyResult.differentials.map((d:any,i:number)=>(<li key={i}>{d.condition} — {d.likelihood}: {d.rationale}</li>))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      )}
+
       {/* Imaging tips */}
       <div className="card" style={{ marginTop: 8 }}>
         <h3>Imaging tips (X-ray photos)</h3>
@@ -206,8 +244,11 @@ export default function AIConsultPage() {
           <li>Use even lighting; avoid reflections and shadows; step back and zoom to reduce perspective distortion.</li>
           <li>If multiple views exist (AP/LAT), capture each view separately.</li>
         </ul>
-        <div className="small" style={{ color: '#555' }}>
+        <div className="small" style={{ color: '#555', marginBottom: 8 }}>
           Note: This prototype analyzes images only (JPG/PNG). DICOM/PDF are not processed in-browser.
+        </div>
+        <div>
+          <button onClick={runRadiology}>Analyze imaging only</button>
         </div>
       </div>
 
