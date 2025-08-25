@@ -30,24 +30,34 @@ export function consultationToFHIR(member: Member | undefined, consult: Consulta
 
   const serviceRequests: any[] = [];
   if (consult.orders?.labs?.length) {
-    for (const [i, lab] of (consult.orders.labs.entries())) {
-      serviceRequests.push({ resourceType: 'ServiceRequest', id: `lab-${i+1}`, code: { text: lab }, intent: 'order', status: 'active' });
+  for (const [i, lab] of (consult.orders.labs.entries())) {
+  const st = consult.orders?.status?.[lab] === 'consider' ? { intent: 'proposal', status: 'draft' } : { intent: 'order', status: 'active' };
+    const note = consult.orders?.reasons?.['labs'] ? [{ text: consult.orders.reasons['labs'] }] : undefined;
+      serviceRequests.push({ resourceType: 'ServiceRequest', id: `lab-${i+1}`, code: { text: lab }, ...st, note });
     }
   }
   if (consult.orders?.imaging?.length) {
-    for (const [i, img] of (consult.orders.imaging.entries())) {
-      serviceRequests.push({ resourceType: 'ServiceRequest', id: `img-${i+1}`, code: { text: img }, intent: 'order', status: 'active' });
-    }
+  for (const [i, img] of (consult.orders.imaging.entries())) {
+      const st = consult.orders?.status?.[img] === 'consider' ? { intent: 'proposal', status: 'draft' } : { intent: 'order', status: 'active' };
+       const note = consult.orders?.reasons?.['imaging'] ? [{ text: consult.orders.reasons['imaging'] }] : undefined;
+      serviceRequests.push({ resourceType: 'ServiceRequest', id: `img-${i+1}`, code: { text: img }, ...st, note });
   }
-
+  }
+  
   const composition: any = {
-    resourceType: 'Composition',
-    status: 'final',
-    type: { text: 'Consultation Summary' },
-    date: consult.createdAt,
+  resourceType: 'Composition',
+  status: 'final',
+  type: { text: 'Consultation Summary' },
+  date: consult.createdAt,
     title: 'AI Family Doctor Consultation',
     section: [
       { title: 'Symptoms', text: { status: 'generated', div: `<div>${consult.symptoms}</div>` } },
+      ...(consult.clinicianNote?.content ? [
+        { title: 'HPI', text: { status: 'generated', div: `<div>${consult.clinicianNote.content.hpi || ''}</div>` } },
+        { title: 'ROS', text: { status: 'generated', div: `<div>${consult.clinicianNote.content.ros || ''}</div>` } },
+        { title: 'Physical Exam', text: { status: 'generated', div: `<div>${consult.clinicianNote.content.pe || ''}</div>` } },
+        { title: 'Plan', text: { status: 'generated', div: `<div>${consult.clinicianNote.content.plan || ''}</div>` } },
+      ] : [])
     ],
   };
 

@@ -47,4 +47,60 @@ router.get('/clin/households/:householdSub/consultations', requireAuth, requireR
   return res.json(consults.items);
 });
 
+// Clinician fetch a specific consultation
+router.get('/clin/households/:householdSub/consultations/:id', requireAuth, requireRole('clinician'), async (req, res) => {
+  const { householdSub, id } = req.params as any;
+  const invites = (await readEncrypted<{ clinicians: string[] }>('invites', `invites-${householdSub}`)) ?? { clinicians: [] };
+  const clinician = (req as any).user?.sub || 'clinician';
+  if (!invites.clinicians.includes(clinician)) return res.status(403).json({ error: 'forbidden' });
+  const existing = (await readEncrypted<{ items: Consultation[] }>('consultations', `consults-${householdSub}`)) ?? { items: [] };
+  const item = existing.items.find(x=>x.id===id);
+  if (!item) return res.status(404).json({ error: 'not_found' });
+  return res.json(item);
+});
+
+// Clinician notes save
+router.post('/clin/households/:householdSub/consultations/:id/note', requireAuth, requireRole('clinician'), async (req, res) => {
+  const { householdSub, id } = req.params as any;
+  const invites = (await readEncrypted<{ clinicians: string[] }>('invites', `invites-${householdSub}`)) ?? { clinicians: [] };
+  const clinician = (req as any).user?.sub || 'clinician';
+  if (!invites.clinicians.includes(clinician)) return res.status(403).json({ error: 'forbidden' });
+  const existing = (await readEncrypted<{ items: Consultation[] }>('consultations', `consults-${householdSub}`)) ?? { items: [] };
+  const item = existing.items.find(x=>x.id===id);
+  if (!item) return res.status(404).json({ error: 'not_found' });
+  if (item.clinicianNote?.signed) return res.status(409).json({ error: 'note_signed' });
+  const { content, codes } = req.body || {};
+  item.clinicianNote = {
+    content: content || item.clinicianNote?.content || {},
+    codes: Array.isArray(codes) ? codes : (item.clinicianNote?.codes || []),
+    signed: false,
+    signedBy: undefined,
+    signedAt: undefined,
+    updatedAt: new Date().toISOString()
+  };
+  await writeEncrypted('consultations', `consults-${householdSub}`, existing);
+  return res.status(204).send();
+});
+
+// Clinician notes sign
+router.post('/clin/households/:householdSub/consultations/:id/note/sign', requireAuth, requireRole('clinician'), async (req, res) => {
+  const { householdSub, id } = req.params as any;
+  const invites = (await readEncrypted<{ clinicians: string[] }>('invites', `invites-${householdSub}`)) ?? { clinicians: [] };
+  const clinician = (req as any).user?.sub || 'clinician';
+  if (!invites.clinicians.includes(clinician)) return res.status(403).json({ error: 'forbidden' });
+  const existing = (await readEncrypted<{ items: Consultation[] }>('consultations', `consults-${householdSub}`)) ?? { items: [] };
+  const item = existing.items.find(x=>x.id===id);
+  if (!item) return res.status(404).json({ error: 'not_found' });
+  if (item.clinicianNote?.signed) return res.status(409).json({ error: 'already_signed' });
+  item.clinicianNote = {
+    ...(item.clinicianNote || {}),
+    signed: true,
+    signedBy: clinician,
+    signedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  await writeEncrypted('consultations', `consults-${householdSub}`, existing);
+  return res.status(204).send();
+});
+
 export default router;

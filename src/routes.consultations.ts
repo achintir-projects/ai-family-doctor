@@ -14,27 +14,36 @@ const HCOL = 'households';
 const CCOL = 'consultations';
 
 export type Consultation = {
-  id: string;
-  memberId: string;
-  symptoms: string;
-  onset: string;
-  duration: string;
-  severity: 'mild' | 'moderate' | 'severe';
-  vitals?: Vitals;
-  redFlagHit?: string | null;
-  disposition?: 'self_care' | 'gp_appointment' | 'urgent_care' | 'emergency';
-  createdAt: string;
-  aiResult?: {
-    differentials: { condition: string; likelihood: 'Low'|'Medium'|'High'; rationale: string }[];
-    plan: { selfCare: string[]; otc: string[]; seeDoctorIf: string[]; clinician?: { suggestedLabs: string[]; considerReferrals: string[] } };
-    attachments?: { note: string }[];
-    calculators?: any[];
-    citations?: any[];
-    codes?: { condition: string; icd10: string|null; snomed: string|null }[];
-    explain?: { riskModifiers?: string[]; similar?: { id: string; score: number }[] };
-  };
-  orders?: { labs?: string[]; imaging?: string[]; reasons?: Record<string, string> };
+id: string;
+memberId: string;
+symptoms: string;
+onset: string;
+duration: string;
+severity: 'mild' | 'moderate' | 'severe';
+vitals?: Vitals;
+redFlagHit?: string | null;
+disposition?: 'self_care' | 'gp_appointment' | 'urgent_care' | 'emergency';
+createdAt: string;
+aiResult?: {
+differentials: { condition: string; likelihood: 'Low'|'Medium'|'High'; rationale: string }[];
+plan: { selfCare: string[]; otc: string[]; seeDoctorIf: string[]; clinician?: { suggestedLabs: string[]; considerReferrals: string[] } };
+attachments?: { note: string }[];
+calculators?: any[];
+citations?: any[];
+codes?: { condition: string; icd10: string|null; snomed: string|null }[];
+explain?: { riskModifiers?: string[]; similar?: { id: string; score: number }[] };
 };
+orders?: { labs?: string[]; imaging?: string[]; reasons?: Record<string, string>; status?: Record<string, 'ordered'|'consider'> };
+  media?: { uploads?: string[] };
+   clinicianNote?: {
+     content?: { hpi?: string; ros?: string; pe?: string; plan?: string };
+     codes?: { condition?: string; icd10?: string|null; snomed?: string|null }[];
+     signed?: boolean;
+     signedBy?: string;
+     signedAt?: string;
+     updatedAt?: string;
+   };
+ };
 
 router.get('/api/consultations', async (req, res) => {
   const sub = (req as any).user?.sub || 'default';

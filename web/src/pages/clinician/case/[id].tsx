@@ -9,7 +9,7 @@ export default function CaseWorkspacePage() {
   const [member, setMember] = useState<any>(null);
   const [timeline, setTimeline] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-
+  const householdSub = (typeof window !== 'undefined') ? (new URLSearchParams(window.location.search).get('householdSub') || '') : '';
   // Note builder state
   const [hpi, setHpi] = useState('');
   const [ros, setRos] = useState('');
@@ -22,19 +22,30 @@ export default function CaseWorkspacePage() {
   const [orderLabs, setOrderLabs] = useState<string>('CBC,BMP');
   const [orderImaging, setOrderImaging] = useState<string>('CXR');
   const [reasons, setReasons] = useState<Record<string,string>>({});
+  const [status, setStatus] = useState<Record<string,'ordered'|'consider'>>({});
 
   useEffect(() => {
     if (!id || typeof id !== 'string') return;
     (async () => {
       setLoading(true);
       try {
-        const v = await api(`/api/consultations/${id}`);
-        setVisit(v);
-        const members = await api('/api/members');
-        const m = members.find((mm:any)=>mm.id===v.memberId);
-        setMember(m || null);
-        const list = await api(`/api/consultations?memberId=${encodeURIComponent(v.memberId)}`);
-        setTimeline(list);
+        if (householdSub) {
+          const v = await api(`/clin/households/${encodeURIComponent(householdSub)}/consultations/${id}`);
+          setVisit(v);
+          const members = await api(`/clin/households/${encodeURIComponent(householdSub)}/members`);
+          const m = members.find((mm:any)=>mm.id===v.memberId);
+          setMember(m || null);
+          const list = await api(`/clin/households/${encodeURIComponent(householdSub)}/consultations`);
+          setTimeline(list.filter((x:any)=>x.memberId===v.memberId));
+        } else {
+          const v = await api(`/api/consultations/${id}`);
+          setVisit(v);
+          const members = await api('/api/members');
+          const m = members.find((mm:any)=>mm.id===v.memberId);
+          setMember(m || null);
+          const list = await api(`/api/consultations?memberId=${encodeURIComponent(v.memberId)}`);
+          setTimeline(list);
+        }
       } catch {}
       setLoading(false);
     })();
@@ -47,7 +58,7 @@ export default function CaseWorkspacePage() {
     try {
       const labs = orderLabs.split(',').map(s=>s.trim()).filter(Boolean);
       const imaging = orderImaging.split(',').map(s=>s.trim()).filter(Boolean);
-      await api(`/api/consultations/${id}/orders`, { method: 'POST', body: JSON.stringify({ labs, imaging, reasons }) });
+      await api(`/api/consultations/${id}/orders`, { method: 'POST', body: JSON.stringify({ labs, imaging, reasons, status }) });
       alert('Orders saved');
     } catch { alert('Failed to save orders'); }
   }
@@ -100,7 +111,13 @@ export default function CaseWorkspacePage() {
         {timeline.length === 0 ? (<div className="small">No data</div>) : (
           <ul className="list">
             {timeline.map((t:any)=> (
-              <li key={t.id}><a href={`/visit/${t.id}`}>{new Date(t.createdAt).toLocaleString()}</a> — {t.symptoms} — {t.disposition || '-'}</li>
+              <li key={t.id}><a href={`/visit/${t.id}`}>{new Date(t.createdAt).toLocaleString()}</a> — {t.symptoms} — {t.disposition || '-'}
+                {t.orders ? (
+                  <div className="small">
+                    Orders: {(t.orders.labs||[]).join(', ')} {(t.orders.imaging||[]).join(', ')}
+                  </div>
+                ) : null}
+              </li>
             ))}
           </ul>
         )}
@@ -115,16 +132,55 @@ export default function CaseWorkspacePage() {
             <label><input type="checkbox" checked={orderLabs.includes('BMP')} onChange={e=> setOrderLabs(e.target.checked ? `${orderLabs},BMP` : orderLabs.replace(/\bBMP\b,?/g,'').replace(/,,/g,',').replace(/^,|,$/g,'')) }/> BMP</label>{' '}
             <label><input type="checkbox" checked={orderImaging.includes('CXR')} onChange={e=> setOrderImaging(e.target.checked ? `${orderImaging},CXR` : orderImaging.replace(/\bCXR\b,?/g,'').replace(/,,/g,',').replace(/^,|,$/g,'')) }/> CXR</label>
           </div>
+          <div className="small" style={{ marginTop: 8 }}>Protocols</div>
+          <div>
+            <button className="btn secondary" onClick={() => {
+              setOrderLabs('CBC,BMP,Troponin');
+              setOrderImaging('ECG');
+              setReasons({ ...reasons, labs: 'Chest pain protocol', imaging: 'Chest pain protocol' });
+              setStatus({ ...status, Troponin: 'consider', ECG: 'consider' });
+            }}>Chest pain</button>{' '}
+            <button className="btn secondary" onClick={() => {
+              setOrderLabs('D-dimer');
+              setOrderImaging('CTPA');
+              setReasons({ ...reasons, labs: 'SOB+hemoptysis protocol', imaging: 'SOB+hemoptysis protocol' });
+              setStatus({ ...status, 'D-dimer': 'consider', CTPA: 'consider' });
+            }}>SOB + hemoptysis</button>
+          </div>
           <div className="grid">
             <div>
               <div className="small">Labs (comma-separated)</div>
               <input value={orderLabs} onChange={e=>setOrderLabs(e.target.value)} />
+              <div className="small">Per-item status</div>
+              <ul className="list">
+                {orderLabs.split(',').map(s=>s.trim()).filter(Boolean).map((lab:string)=> (
+                  <li key={lab}>
+                    {lab} — 
+                    <select value={status[lab]||'ordered'} onChange={e=>setStatus({ ...status, [lab]: e.target.value as any })}>
+                      <option value="ordered">ordered</option>
+                      <option value="consider">consider</option>
+                    </select>
+                  </li>
+                ))}
+              </ul>
               <div className="small">Reason for labs</div>
               <textarea value={reasons['labs']||''} onChange={e=>setReasons({ ...reasons, labs: e.target.value })} rows={3} />
             </div>
             <div>
               <div className="small">Imaging (comma-separated)</div>
               <input value={orderImaging} onChange={e=>setOrderImaging(e.target.value)} />
+              <div className="small">Per-item status</div>
+              <ul className="list">
+                {orderImaging.split(',').map(s=>s.trim()).filter(Boolean).map((img:string)=> (
+                  <li key={img}>
+                    {img} — 
+                    <select value={status[img]||'ordered'} onChange={e=>setStatus({ ...status, [img]: e.target.value as any })}>
+                      <option value="ordered">ordered</option>
+                      <option value="consider">consider</option>
+                    </select>
+                  </li>
+                ))}
+              </ul>
               <div className="small">Reason for imaging</div>
               <textarea value={reasons['imaging']||''} onChange={e=>setReasons({ ...reasons, imaging: e.target.value })} rows={3} />
             </div>
@@ -160,6 +216,22 @@ export default function CaseWorkspacePage() {
                 </li>
               ))}
             </ul>
+
+            <div className="small">Search codes (prototype)</div>
+            <input placeholder="Search diagnosis or code" onChange={(e)=>{
+              const q = e.target.value.toLowerCase();
+              const vocab = [
+                { condition: 'Acute myocardial infarction', icd10: 'I21.9', snomed: '22298006' },
+                { condition: 'Pneumonia, unspecified', icd10: 'J18.9', snomed: '233604007' },
+                { condition: 'Upper respiratory infection', icd10: 'J06.9', snomed: '54150009' },
+                { condition: 'Pulmonary embolism', icd10: 'I26.99', snomed: '59282003' },
+              ];
+              const hit = vocab.find(v => v.condition.toLowerCase().includes(q) || (v.icd10||'').toLowerCase().includes(q) || (v.snomed||'').toLowerCase().includes(q));
+              if (hit && q.length >= 3) {
+                // auto-add preview selection
+                if (!selectedCodes.find((x:any)=>x.icd10===hit.icd10 && x.snomed===hit.snomed)) setSelectedCodes([...selectedCodes, hit]);
+              }
+            }} />
             <div className="small">Add custom code</div>
             <div className="grid">
               <input placeholder="ICD-10 code" onBlur={(e)=> e.target.value && setSelectedCodes([...selectedCodes, { condition: 'Custom', icd10: e.target.value, snomed: null }])} />
@@ -170,13 +242,47 @@ export default function CaseWorkspacePage() {
             <button className="btn secondary" onClick={()=>{
               const content = `HPI\n${hpi}\n\nROS\n${ros}\n\nPE\n${pe}\n\nPlan\n${plan}\n\nCodes\n${selectedCodes.map((c:any)=>`${c.condition||'—'} ICD-10:${c.icd10||''} SNOMED:${c.snomed||''}`).join('\n')}`;
               navigator.clipboard.writeText(content).then(()=>alert('Note copied to clipboard'));
-            }}>Copy note</button>
+            }}>Copy note</button>{' '}
+            <button className="btn" onClick={async()=>{
+              try {
+                const payload = { content: { hpi, ros, pe, plan }, codes: selectedCodes };
+                if (householdSub) {
+                  await api(`/clin/households/${encodeURIComponent(householdSub)}/consultations/${id}/note`, { method: 'POST', body: JSON.stringify(payload) });
+                } else {
+                  // fallback: save to patient-owned record not implemented yet
+                  await api(`/clin/households/${encodeURIComponent('')}/consultations/${id}/note`, { method: 'POST', body: JSON.stringify(payload) });
+                }
+                alert('Note saved');
+              } catch { alert('Failed to save note'); }
+            }}>Save note</button>{' '}
+            <button className="btn secondary" onClick={async()=>{
+              if (!confirm('Sign and lock this note?')) return;
+              try {
+                if (householdSub) {
+                  await api(`/clin/households/${encodeURIComponent(householdSub)}/consultations/${id}/note/sign`, { method: 'POST' });
+                }
+                alert('Note signed');
+              } catch { alert('Failed to sign'); }
+            }}>Sign note</button>
           </div>
         </div>
       </div>
 
       <div className="card">
-        <h2>Image viewer (side-by-side)</h2>
+        <h2>Imaging</h2>
+        {visit.media?.uploads?.length ? (
+          <div>
+            <div className="small">Attached images</div>
+            <div className="grid">
+              {visit.media.uploads.map((u:string)=> (
+                <img key={u} src={`${API_URL}/api/uploads/${u}`} alt={u} style={{ maxWidth: '100%', border: '1px solid var(--border)' }} />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="small">No images attached.</div>
+        )}
+        <h3 style={{ marginTop: 12 }}>Side-by-side viewer</h3>
         <div className="grid">
           <div>
             <div className="small">Left image</div>
@@ -199,7 +305,7 @@ export default function CaseWorkspacePage() {
             <img id="imgRight" alt="right" style={{ maxWidth: '100%', marginTop: 8 }} />
           </div>
         </div>
-        <div className="small" style={{ color: '#555' }}>For now, upload exported images; encrypted originals aren’t directly viewable in-browser.</div>
+        <div className="small" style={{ color: '#555' }}>For now, upload exported images, or use attached images captured during AI consult.</div>
       </div>
     </div>
   );
