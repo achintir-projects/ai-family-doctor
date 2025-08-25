@@ -30,6 +30,22 @@ export default function MemberDetailsPage() {
           <div><strong>Name:</strong> {member.name}</div>
           <div><strong>DOB:</strong> {member.dob}</div>
           <div><strong>Sex:</strong> {member.sex}</div>
+          <div style={{ marginTop: 8 }}>
+            <input id="cameraInput" type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={async(e)=>{
+              const f = e.currentTarget.files?.[0];
+              if (!f) return;
+              try {
+                const fd = new FormData();
+                fd.append('file', f);
+                const token = localStorage.getItem('token')!;
+                const r = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000') + '/api/uploads', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd });
+                if (!r.ok) return alert('Upload failed');
+                alert('Photo captured and uploaded. You can attach it on the AI consult screen.');
+              } catch { alert('Camera upload failed'); }
+            }} />
+            <button className="btn secondary" onClick={()=> (document.getElementById('cameraInput') as HTMLInputElement)?.click()}>Take a photo</button>
+            <a className="btn" style={{ marginLeft: 8 }} href={`/ai-consult?memberId=${encodeURIComponent(member.id)}`}>Go to AI consult</a>
+          </div>
         </div>
       ) : (<div className="card">Loading…</div>)}
       <div className="card">

@@ -24,6 +24,13 @@ export default function ClinicianPage() {
           <div>
             <button className="btn" onClick={loadMembers}>Load Members</button>
             <button className="btn secondary" style={{ marginLeft: 8 }} onClick={loadConsults}>Load Consultations</button>
+            <button className="btn secondary" style={{ marginLeft: 8 }} onClick={()=>{
+              try {
+                const tok = localStorage.getItem('token')!;
+                const sub = JSON.parse(atob(tok.split('.')[1])).sub;
+                setHouseholdSub(sub);
+              } catch { alert('Unable to read your sub from token'); }
+            }}>Use my household</button>
           </div>
         </div>
       </div>

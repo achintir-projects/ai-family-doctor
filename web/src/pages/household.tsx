@@ -31,6 +31,18 @@ export default function HouseholdPage() {
         <h1>Family</h1>
         <p className="small"><a href="/consults">My Visits</a> · <a href="/ai-consult">Ask a doctor (AI)</a> · <a href="/clinician">Clinician Console</a></p>
         <h2>Members</h2>
+        <div className="small" style={{ marginBottom: 8 }}>
+          <button className="btn secondary" onClick={async()=>{
+            try {
+              const tok = localStorage.getItem('token')!;
+              const sub = JSON.parse(atob(tok.split('.')[1])).sub;
+              await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000') + '/api/household/invite', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ clinicianSub: sub })
+              });
+              alert('Your clinician account has been granted access to this household. Use Clinician Console with your sub.');
+            } catch { alert('Failed to invite clinician access'); }
+          }}>Grant my clinician access</button>
+        </div>
         <ul className="list">
         {members.map(m => <li key={m.id}><a href={`/member/${m.id}`}>{m.name}</a> — {m.dob} — {m.sex}</li>)}
         </ul>
