@@ -34,7 +34,7 @@ export default function ClinicianPage() {
         </div>
         <div className="card">
           <h3>Consultations</h3>
-          <ul className="list">{consults.map(c => <li key={c.id}><a href={`/visit/${c.id}`}>{c.createdAt}</a> — {c.symptoms}</li>)}</ul>
+          <ul className="list">{consults.map(c => <li key={c.id}><a href={`/clinician/case/${c.id}`}>{c.createdAt}</a> — {c.symptoms}</li>)}</ul>
         </div>
       </div>
     </div>

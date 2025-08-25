@@ -33,7 +33,7 @@ export type Consultation = {
     codes?: { condition: string; icd10: string|null; snomed: string|null }[];
     explain?: { riskModifiers?: string[]; similar?: { id: string; score: number }[] };
   };
-  orders?: { labs?: string[]; imaging?: string[] };
+  orders?: { labs?: string[]; imaging?: string[]; reasons?: Record<string, string> };
 };
 
 router.get('/api/consultations', async (req, res) => {
@@ -151,8 +151,12 @@ router.post('/api/consultations/:id/orders', async (req, res) => {
   const existing = (await readEncrypted<{ items: Consultation[] }>(CCOL, consultsId)) ?? { items: [] };
   const item = existing.items.find((x) => x.id === req.params.id);
   if (!item) return res.status(404).json({ error: 'not_found' });
-  const { labs, imaging } = req.body || {};
-  item.orders = { labs: Array.isArray(labs) ? labs : item.orders?.labs || [], imaging: Array.isArray(imaging) ? imaging : item.orders?.imaging || [] };
+  const { labs, imaging, reasons } = req.body || {};
+  item.orders = {
+    labs: Array.isArray(labs) ? labs : (item.orders?.labs || []),
+    imaging: Array.isArray(imaging) ? imaging : (item.orders?.imaging || []),
+    reasons: reasons && typeof reasons === 'object' ? reasons : (item.orders?.reasons || {})
+  };
   await writeEncrypted(CCOL, consultsId, existing);
   return res.status(204).send();
 });
