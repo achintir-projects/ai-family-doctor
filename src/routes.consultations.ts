@@ -160,12 +160,29 @@ router.post('/api/consultations/:id/orders', async (req, res) => {
   const existing = (await readEncrypted<{ items: Consultation[] }>(CCOL, consultsId)) ?? { items: [] };
   const item = existing.items.find((x) => x.id === req.params.id);
   if (!item) return res.status(404).json({ error: 'not_found' });
-  const { labs, imaging, reasons } = req.body || {};
+  const { labs, imaging, reasons, status } = req.body || {};
   item.orders = {
     labs: Array.isArray(labs) ? labs : (item.orders?.labs || []),
     imaging: Array.isArray(imaging) ? imaging : (item.orders?.imaging || []),
-    reasons: reasons && typeof reasons === 'object' ? reasons : (item.orders?.reasons || {})
+    reasons: reasons && typeof reasons === 'object' ? reasons : (item.orders?.reasons || {}),
+    status: status && typeof status === 'object' ? status : (item.orders?.status || {})
   };
+  await writeEncrypted(CCOL, consultsId, existing);
+  return res.status(204).send();
+});
+
+// Attach media uploads to a consultation
+router.post('/api/consultations/:id/media', async (req, res) => {
+  const sub = (req as any).user?.sub || 'default';
+  const consultsId = `consults-${sub}`;
+  const existing = (await readEncrypted<{ items: Consultation[] }>(CCOL, consultsId)) ?? { items: [] };
+  const item = existing.items.find((x) => x.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'not_found' });
+  const { uploadIds } = req.body || {};
+  if (!Array.isArray(uploadIds) || uploadIds.length === 0) return res.status(400).json({ error: 'uploadIds_required' });
+  const current = new Set<string>(item.media?.uploads || []);
+  for (const u of uploadIds) current.add(String(u));
+  item.media = { uploads: Array.from(current) };
   await writeEncrypted(CCOL, consultsId, existing);
   return res.status(204).send();
 });

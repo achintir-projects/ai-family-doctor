@@ -282,6 +282,38 @@ export default function CaseWorkspacePage() {
         ) : (
           <div className="small">No images attached.</div>
         )}
+        <div style={{ marginTop: 8 }}>
+          <input id="caseCamera" type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={async(e)=>{
+            const f = e.currentTarget.files?.[0];
+            if (!f) return;
+            try {
+              const fd = new FormData();
+              fd.append('file', f);
+              const token = localStorage.getItem('token')!;
+              const r = await fetch(`${API_URL}/api/uploads`, { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd });
+              const j = await r.json();
+              if (!r.ok) return alert('Upload failed');
+              const body = { uploadIds: [j.id] };
+              if (householdSub) await api(`/clin/households/${encodeURIComponent(householdSub)}/consultations/${id}/media`, { method: 'POST', body: JSON.stringify(body) });
+              else await api(`/api/consultations/${id}/media`, { method: 'POST', body: JSON.stringify(body) });
+              alert('Image captured and attached');
+              router.replace(router.asPath);
+            } catch { alert('Capture attach failed'); }
+          }} />
+          <button className="btn" onClick={()=> (document.getElementById('caseCamera') as HTMLInputElement)?.click()}>Capture image and attach</button>
+          <button className="btn secondary" style={{ marginLeft: 8 }} onClick={async()=>{
+            try {
+              const list = await api('/api/uploads?limit=50');
+              const pick = prompt('Enter upload ID to attach (image only).\nRecent IDs:\n' + list.map((m:any)=>m.id + ' — ' + m.originalName).join('\n'));
+              if (!pick) return;
+              const body = { uploadIds: [pick.trim()] };
+              if (householdSub) await api(`/clin/households/${encodeURIComponent(householdSub)}/consultations/${id}/media`, { method: 'POST', body: JSON.stringify(body) });
+              else await api(`/api/consultations/${id}/media`, { method: 'POST', body: JSON.stringify(body) });
+              alert('Attached.');
+              router.replace(router.asPath);
+            } catch { alert('Attach failed'); }
+          }}>Attach existing upload</button>
+        </div>
         <h3 style={{ marginTop: 12 }}>Side-by-side viewer</h3>
         <div className="grid">
           <div>

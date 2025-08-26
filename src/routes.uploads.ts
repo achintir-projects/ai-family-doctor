@@ -32,4 +32,13 @@ router.get('/api/uploads/:id', async (req, res) => {
   res.send(buf);
 });
 
+// GET /api/uploads/list (list last N metadata)
+router.get('/api/uploads', async (req, res) => {
+  const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 50));
+  const metas = await (await import('./storage.js')).listEncrypted<any>('uploads');
+  const images = metas.filter((m:any)=> m && typeof m=== 'object' && /^image\//.test(m.mime||''));
+  images.sort((a:any,b:any)=> new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime());
+  return res.json(images.slice(0, limit));
+});
+
 export default router;

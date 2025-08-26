@@ -103,4 +103,22 @@ router.post('/clin/households/:householdSub/consultations/:id/note/sign', requir
   return res.status(204).send();
 });
 
+// Clinician attach media to a consultation
+router.post('/clin/households/:householdSub/consultations/:id/media', requireAuth, requireRole('clinician'), async (req, res) => {
+  const { householdSub, id } = req.params as any;
+  const invites = (await readEncrypted<{ clinicians: string[] }>('invites', `invites-${householdSub}`)) ?? { clinicians: [] };
+  const clinician = (req as any).user?.sub || 'clinician';
+  if (!invites.clinicians.includes(clinician)) return res.status(403).json({ error: 'forbidden' });
+  const existing = (await readEncrypted<{ items: Consultation[] }>('consultations', `consults-${householdSub}`)) ?? { items: [] };
+  const item = existing.items.find(x=>x.id===id);
+  if (!item) return res.status(404).json({ error: 'not_found' });
+  const { uploadIds } = req.body || {};
+  if (!Array.isArray(uploadIds) || uploadIds.length === 0) return res.status(400).json({ error: 'uploadIds_required' });
+  const current = new Set<string>(item.media?.uploads || []);
+  for (const u of uploadIds) current.add(String(u));
+  item.media = { uploads: Array.from(current) };
+  await writeEncrypted('consultations', `consults-${householdSub}`, existing);
+  return res.status(204).send();
+});
+
 export default router;
